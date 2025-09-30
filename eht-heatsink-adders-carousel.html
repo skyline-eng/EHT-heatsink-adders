@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>EHT Heatsink Adders Lookup</title>
+<style>
+  :root{
+    --bg:#e6e6e6;
+    --card:#ffffff;
+    --ink:#111827;
+    --muted:#6b7280;
+    --accent:#0ea5e9;
+    --ring: rgba(14,165,233,.35);
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+                 Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+    color:var(--ink);
+    background:var(--bg);
+    display:grid;
+    place-items:center;
+    padding:24px;
+  }
+  .app{
+    width:min(980px, 100%);
+    background:var(--card);
+    border-radius:var(--radius);
+    box-shadow:0 20px 50px rgba(0,0,0,.08);
+    overflow:hidden;
+  }
+  header{
+    padding:22px 26px;border-bottom:1px solid #eef0f2;
+    display:flex;align-items:center;gap:14px;justify-content:space-between;
+  }
+  header h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.2px}
+  .grid{display:grid;grid-template-columns:1.2fr .9fr;gap:28px;padding:26px}
+  @media (max-width:820px){.grid{grid-template-columns:1fr}}
+  .panel{
+    background:#f7fafc;border:1px solid #eef0f2;border-radius:16px;padding:18px
+  }
+  .row{display:grid;grid-template-columns:180px 1fr;gap:14px;align-items:center;margin:12px 0}
+  .row label{font-weight:600}
+  select,input{
+    width:100%;appearance:none;border:1.5px solid #d1d5db;border-radius:12px;
+    padding:11px 12px;font-size:16px;background:#fff;outline:none;
+    transition:.15s border-color,.15s box-shadow
+  }
+  select:focus,input:focus{border-color:var(--accent);box-shadow:0 0 0 4px var(--ring)}
+  .result{margin-top:14px;display:flex;align-items:center;gap:10px;font-size:18px}
+  .result .value{min-width:120px;text-align:right;font-weight:800;font-size:28px}
+  .muted{color:var(--muted)}
+  .note{margin-top:10px;color:var(--muted);font-size:13px}
+
+  /* Image carousel */
+  .img-card{
+    background:#f8fafc;border:1px dashed #cbd5e1;border-radius:16px;padding:12px;
+    display:grid;grid-template-rows:1fr auto;gap:10px;height:100%;
+  }
+  .stage{position:relative;display:grid;place-items:center;min-height:260px}
+  .stage img{
+    max-width:100%;max-height:360px;height:auto;width:auto;object-fit:contain;border-radius:12px
+  }
+  .arrows{
+    display:flex;gap:10px;justify-content:center;padding:4px 0 6px 0
+  }
+  .arrow-btn{
+    border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:8px 14px;
+    display:inline-flex;align-items:center;gap:8px;cursor:pointer;
+    box-shadow:0 2px 6px rgba(0,0,0,.05);
+    transition:.15s transform,.15s box-shadow
+  }
+  .arrow-btn:hover{transform:translateY(-1px);box-shadow:0 6px 14px rgba(0,0,0,.08)}
+  .arrow{
+    width:0;height:0;border-top:7px solid transparent;border-bottom:7px solid transparent
+  }
+  .arrow.right{border-left:12px solid var(--accent)}
+  .arrow.left{border-right:12px solid var(--accent)}
+  .cap{font-size:12px;color:#6b7280;text-align:center}
+  footer{padding:14px 22px;border-top:1px solid #eef0f2;font-size:12px;color:#6b7280}
+</style>
+</head>
+<body>
+<div class="app" role="application" aria-label="EHT Heatsink Adders">
+  <header>
+    <h1>EHT Heatsink Adders Lookup</h1>
+    <div class="chips" aria-hidden="true" style="display:flex;gap:6px;flex-wrap:wrap">
+      <span style="border:1px solid #e5e7eb;background:#fff;padding:6px 10px;border-radius:999px;font-size:12px">Pipe Size (in)</span>
+      <span style="border:1px solid #e5e7eb;background:#fff;padding:6px 10px;border-radius:999px;font-size:12px">Equipment: Gate / Globe / Bfly / Ball / Support / Flange</span>
+      <span style="border:1px solid #e5e7eb;background:#fff;padding:6px 10px;border-radius:999px;font-size:12px">Output: Meters</span>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- Left: Controls -->
+    <section class="panel" aria-labelledby="formTitle">
+      <h2 id="formTitle" class="muted" style="margin:0 0 8px 0;font-size:14px;text-transform:uppercase;letter-spacing:.12em">Inputs</h2>
+
+      <div class="row">
+        <label for="pipe">Pipe Size (in)</label>
+        <select id="pipe"></select>
+      </div>
+
+      <div class="row">
+        <label for="equip">Equipment</label>
+        <select id="equip"></select>
+      </div>
+
+      <div class="result" aria-live="polite">
+        <div class="muted">Trace Ratio EHT</div>
+        <div class="value" id="out">—</div>
+        <div>meters</div>
+      </div>
+
+      <div class="note">
+        Tip: Use the keyboard to type numbers to quickly search for the Pipe Size • The displayed values are based on the Heatsink Adders table
+      </div>
+    </section>
+
+    <!-- Right: Image carousel -->
+    <aside class="img-card" aria-label="Equipment image carousel">
+      <div class="stage">
+        <img id="equipImg" alt="Equipment image" src="" />
+      </div>
+      <div class="arrows">
+        <button class="arrow-btn" id="prevBtn" aria-label="Previous image">
+          <span class="arrow left"></span><span class="muted" style="font-size:13px">Prev</span>
+        </button>
+        <button class="arrow-btn" id="nextBtn" aria-label="Next image">
+          <span class="muted" style="font-size:13px">Next</span><span class="arrow right"></span>
+        </button>
+      </div>
+      <div class="cap" id="capText">1 / 3</div>
+    </aside>
+  </div>
+
+  <footer>© 2025 EHT Tools</footer>
+</div>
+
+<script>
+/* ------------------ DATA (Meters) ------------------ */
+const DATA = {
+  0.125:{ "Gate Valve":0.30,"Globe Valve":0.30,"Bfly Valve":0.30,"Ball Valve":0.30,"Support":0.30,"Flange":0.09 },
+  0.25 :{ "Gate Valve":0.30,"Globe Valve":0.30,"Bfly Valve":0.30,"Ball Valve":0.30,"Support":0.30,"Flange":0.09 },
+  0.375:{ "Gate Valve":0.30,"Globe Valve":0.30,"Bfly Valve":0.30,"Ball Valve":0.30,"Support":0.30,"Flange":0.09 },
+  0.5  :{ "Gate Valve":0.30,"Globe Valve":0.30,"Bfly Valve":0.30,"Ball Valve":0.30,"Support":0.30,"Flange":0.09 },
+  0.75 :{ "Gate Valve":0.46,"Globe Valve":0.30,"Bfly Valve":0.30,"Ball Valve":0.30,"Support":0.46,"Flange":0.09 },
+  1    :{ "Gate Valve":0.61,"Globe Valve":0.30,"Bfly Valve":0.30,"Ball Valve":0.30,"Support":0.46,"Flange":0.09 },
+  1.25 :{ "Gate Valve":0.61,"Globe Valve":0.30,"Bfly Valve":0.30,"Ball Valve":0.30,"Support":0.46,"Flange":0.09 },
+  1.5  :{ "Gate Valve":0.76,"Globe Valve":0.46,"Bfly Valve":0.46,"Ball Valve":0.46,"Support":0.61,"Flange":0.09 },
+  2    :{ "Gate Valve":0.91,"Globe Valve":0.61,"Bfly Valve":0.61,"Ball Valve":0.61,"Support":0.61,"Flange":0.09 },
+  2.5  :{ "Gate Valve":0.91,"Globe Valve":0.61,"Bfly Valve":0.61,"Ball Valve":0.61,"Support":0.61,"Flange":0.09 },
+  3    :{ "Gate Valve":0.91,"Globe Valve":0.76,"Bfly Valve":0.76,"Ball Valve":0.76,"Support":0.61,"Flange":0.09 },
+  3.5  :{ "Gate Valve":0.91,"Globe Valve":0.76,"Bfly Valve":0.76,"Ball Valve":0.76,"Support":0.61,"Flange":0.09 },
+  4    :{ "Gate Valve":1.22,"Globe Valve":0.91,"Bfly Valve":0.91,"Ball Valve":0.91,"Support":0.61,"Flange":0.15 },
+  5    :{ "Gate Valve":1.52,"Globe Valve":0.91,"Bfly Valve":0.91,"Ball Valve":0.91,"Support":0.61,"Flange":0.15 },
+  6    :{ "Gate Valve":1.52,"Globe Valve":1.07,"Bfly Valve":1.07,"Ball Valve":1.07,"Support":0.61,"Flange":0.24 },
+  8    :{ "Gate Valve":2.13,"Globe Valve":1.22,"Bfly Valve":1.22,"Ball Valve":1.22,"Support":0.61,"Flange":0.24 },
+  10   :{ "Gate Valve":2.44,"Globe Valve":1.37,"Bfly Valve":1.37,"Ball Valve":1.37,"Support":0.91,"Flange":0.24 },
+  12   :{ "Gate Valve":2.74,"Globe Valve":1.52,"Bfly Valve":1.52,"Ball Valve":1.52,"Support":0.91,"Flange":0.24 },
+  14   :{ "Gate Valve":3.05,"Globe Valve":1.68,"Bfly Valve":1.68,"Ball Valve":1.68,"Support":0.91,"Flange":0.30 },
+  16   :{ "Gate Valve":3.35,"Globe Valve":1.83,"Bfly Valve":1.83,"Ball Valve":1.83,"Support":1.22,"Flange":0.30 },
+  18   :{ "Gate Valve":3.66,"Globe Valve":2.13,"Bfly Valve":2.13,"Ball Valve":2.13,"Support":1.22,"Flange":0.30 },
+  20   :{ "Gate Valve":3.96,"Globe Valve":2.29,"Bfly Valve":2.29,"Ball Valve":2.29,"Support":1.22,"Flange":0.30 },
+  22   :{ "Gate Valve":3.96,"Globe Valve":2.29,"Bfly Valve":2.29,"Ball Valve":2.29,"Support":1.22,"Flange":0.30 },
+  24   :{ "Gate Valve":4.57,"Globe Valve":2.44,"Bfly Valve":2.44,"Ball Valve":2.44,"Support":1.22,"Flange":0.30 },
+  26   :{ "Gate Valve":4.57,"Globe Valve":2.44,"Bfly Valve":2.44,"Ball Valve":2.44,"Support":1.22,"Flange":0.61 },
+  28   :{ "Gate Valve":4.57,"Globe Valve":2.44,"Bfly Valve":2.44,"Ball Valve":2.44,"Support":1.22,"Flange":0.61 },
+  30   :{ "Gate Valve":4.57,"Globe Valve":2.44,"Bfly Valve":2.44,"Ball Valve":2.44,"Support":1.22,"Flange":0.61 },
+  32   :{ "Gate Valve":4.57,"Globe Valve":2.44,"Bfly Valve":2.44,"Ball Valve":2.44,"Support":1.22,"Flange":0.61 },
+  34   :{ "Gate Valve":4.57,"Globe Valve":2.44,"Bfly Valve":2.44,"Ball Valve":2.44,"Support":1.22,"Flange":0.61 },
+  36   :{ "Gate Valve":4.57,"Globe Valve":2.44,"Bfly Valve":2.44,"Ball Valve":2.44,"Support":1.22,"Flange":0.61 },
+  38   :{ "Gate Valve":4.57,"Globe Valve":2.44,"Bfly Valve":2.44,"Ball Valve":2.44,"Support":1.22,"Flange":0.61 },
+  40   :{ "Gate Valve":6.10,"Globe Valve":3.05,"Bfly Valve":3.05,"Ball Valve":3.05,"Support":2.44,"Flange":1.22 },
+  42   :{ "Gate Valve":6.10,"Globe Valve":3.05,"Bfly Valve":3.05,"Ball Valve":3.05,"Support":2.44,"Flange":1.22 },
+  44   :{ "Gate Valve":6.10,"Globe Valve":3.05,"Bfly Valve":3.05,"Ball Valve":3.05,"Support":2.44,"Flange":1.22 },
+  46   :{ "Gate Valve":6.10,"Globe Valve":3.05,"Bfly Valve":3.05,"Ball Valve":3.05,"Support":2.44,"Flange":1.22 },
+  48   :{ "Gate Valve":6.10,"Globe Valve":3.05,"Bfly Valve":3.05,"Ball Valve":3.05,"Support":2.44,"Flange":1.22 },
+  52   :{ "Gate Valve":6.10,"Globe Valve":3.05,"Bfly Valve":3.05,"Ball Valve":3.05,"Support":2.44,"Flange":1.22 },
+  56   :{ "Gate Valve":6.10,"Globe Valve":3.05,"Bfly Valve":3.05,"Ball Valve":3.05,"Support":2.44,"Flange":1.22 },
+  60   :{ "Gate Valve":6.10,"Globe Valve":3.05,"Bfly Valve":3.05,"Ball Valve":3.05,"Support":2.44,"Flange":1.22 },
+  64   :{ "Gate Valve":6.10,"Globe Valve":3.05,"Bfly Valve":3.05,"Ball Valve":3.05,"Support":2.44,"Flange":1.22 },
+  68   :{ "Gate Valve":6.10,"Globe Valve":3.05,"Bfly Valve":3.05,"Ball Valve":3.05,"Support":2.44,"Flange":1.22 },
+  72   :{ "Gate Valve":6.10,"Globe Valve":3.05,"Bfly Valve":3.05,"Ball Valve":3.05,"Support":2.44,"Flange":1.22 },
+};
+
+/* ------------------ IMAGE ARRAYS (3 per equipment) ------------------ */
+/* รูปที่ index 0 ตั้งเป็นไฟล์ local ตามที่คุณมี; 1–2 เป็นลิงก์สำรอง/ตัวอย่าง */
+const EQUIP_IMAGES = {
+  "Gate Valve":[
+    "./img/v1.png",
+    "./img/v2.png",
+    "./img/v3.png"
+  ],
+  "Globe Valve":[
+    "./img/v3.png",
+    "https://upload.wikimedia.org/wikipedia/commons/2/2c/Globe_valve.JPG",
+    "https://upload.wikimedia.org/wikipedia/commons/2/2b/Globe_valve_cutted.jpg"
+  ],
+  "Bfly Valve":[
+    "./img/v6.png",
+    "https://upload.wikimedia.org/wikipedia/commons/4/44/Butterfly_valve.jpg",
+    "https://upload.wikimedia.org/wikipedia/commons/6/6d/Butterfly_valve_disco.jpg"
+  ],
+  "Ball Valve":[
+    "./img/v2.png",
+    "https://upload.wikimedia.org/wikipedia/commons/4/4f/Ball_valve.jpg",
+    "https://upload.wikimedia.org/wikipedia/commons/6/66/Ball_Valve_Stainless.jpg"
+  ],
+  "Support":[
+    "./img/s3.png",
+    "https://upload.wikimedia.org/wikipedia/commons/8/83/Pipe_supports.jpg",
+    "https://upload.wikimedia.org/wikipedia/commons/1/1f/Pipe_clamp.jpg"
+  ],
+  "Flange":[
+    "./img/f1.png",
+    "https://upload.wikimedia.org/wikipedia/commons/7/7c/Pipe_flange.jpg",
+    "https://upload.wikimedia.org/wikipedia/commons/1/10/Flange.jpg"
+  ]
+};
+
+/* ------------------ UI Elements ------------------ */
+const PIPE_SELECT  = document.getElementById('pipe');
+const EQUIP_SELECT = document.getElementById('equip');
+const OUTPUT       = document.getElementById('out');
+const IMG          = document.getElementById('equipImg');
+const CAP          = document.getElementById('capText');
+const BTN_PREV     = document.getElementById('prevBtn');
+const BTN_NEXT     = document.getElementById('nextBtn');
+
+let imageIndex = 0;
+
+/* ------------------ Init Selects ------------------ */
+Object.keys(DATA).map(Number).sort((a,b)=>a-b).forEach(v=>{
+  const opt=document.createElement('option');
+  opt.value=String(v); opt.textContent=String(v);
+  PIPE_SELECT.appendChild(opt);
+});
+const EQUIPS = Object.keys(DATA[Object.keys(DATA)[0]]);
+EQUIPS.forEach(name=>{
+  const opt=document.createElement('option');
+  opt.value=name; opt.textContent=name;
+  EQUIP_SELECT.appendChild(opt);
+});
+
+/* ------------------ Rendering ------------------ */
+function setImageByIndex(equip, idx){
+  const arr = EQUIP_IMAGES[equip] || [];
+  if(arr.length === 0){ IMG.removeAttribute('src'); CAP.textContent='—'; return; }
+  const safeIndex = ((idx % arr.length) + arr.length) % arr.length;
+  imageIndex = safeIndex;
+  CAP.textContent = `${safeIndex+1} / ${arr.length}`;
+  const url = arr[safeIndex];
+
+  // หากโหลดรูปนี้ไม่ได้ ให้ขยับไปอันถัดไปโดยอัตโนมัติ
+  IMG.onerror = () => {
+    const next = (safeIndex + 1) % arr.length;
+    if(next !== safeIndex) setImageByIndex(equip, next);
+  };
+  IMG.src = url;
+}
+
+function update(){
+  const p = PIPE_SELECT.value;
+  const e = EQUIP_SELECT.value;
+  if(!p || !e){ OUTPUT.textContent="—"; return; }
+  const row = DATA[p];
+  const value = row?.[e];
+  OUTPUT.textContent = (typeof value === "number") ? value.toFixed(2) : "—";
+  imageIndex = 0;
+  setImageByIndex(e, imageIndex);
+}
+
+/* ------------------ Events ------------------ */
+PIPE_SELECT.addEventListener('change', update);
+EQUIP_SELECT.addEventListener('change', update);
+BTN_PREV.addEventListener('click', () => setImageByIndex(EQUIP_SELECT.value, imageIndex-1));
+BTN_NEXT.addEventListener('click', () => setImageByIndex(EQUIP_SELECT.value, imageIndex+1));
+
+// คีย์บอร์ดเลื่อนภาพด้วย ArrowLeft/ArrowRight
+window.addEventListener('keydown', (ev)=>{
+  if(ev.key === 'ArrowLeft')  { ev.preventDefault(); setImageByIndex(EQUIP_SELECT.value, imageIndex-1); }
+  if(ev.key === 'ArrowRight') { ev.preventDefault(); setImageByIndex(EQUIP_SELECT.value, imageIndex+1); }
+});
+
+/* ------------------ Default ------------------ */
+PIPE_SELECT.value = "3";
+EQUIP_SELECT.value = "Gate Valve";
+update();
+</script>
+</body>
+</html>
